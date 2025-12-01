@@ -1,36 +1,43 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
 export const ShoppingContext = createContext();
 
+function getInitialItems() {
+  const saved = localStorage.getItem("items");
+  return saved ? JSON.parse(saved) : [];
+}
+
 export function ShoppingProvider({ children }) {
-    const [items, setItems] = useState([]);
+  const [items, setItems] = useState(getInitialItems);
 
-    function addItem(name) {
-        const cleanName = name.trim();
-        
-        if (cleanName === "") return
+  useEffect(() => {
+    localStorage.setItem("items", JSON.stringify(items));
+  }, [items]);
 
-        const newItem = {
-            id: Date.now(),
-            name: cleanName
-        };
-        setItems(prev => [newItem, ...prev])
-    }
+  function addItem(name) {
+    const cleanName = name.trim();
+    if (cleanName === "") return;
 
-    function removeItem(id) {
-        setItems(prev => prev.filter(items => items.id !== id));
-    }
+    const newItem = {
+      id: Date.now(),
+      name: cleanName,
+    };
 
+    setItems((prev) => [newItem, ...prev]);
+  }
 
+  function removeItem(id) {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  }
 
   return (
     <ShoppingContext.Provider value={{ items, addItem, removeItem }}>
-    {children}
+      {children}
     </ShoppingContext.Provider>
   );
 }
 
 export function useShopping() {
-    const context = useContext(ShoppingContext);
-    return context;
+  const context = useContext(ShoppingContext);
+  return context;
 }
